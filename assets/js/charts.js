@@ -10,14 +10,16 @@
     return n;
   }
 
-  function nice(max, n) {
-    n = n || 4;
+  function nice(max, inteiro) {
     if (!(max > 0)) return { max: 4, step: 1 };
-    var raw = max / n, pow = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / pow;
-    var step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow;
-    if (max >= 3 && step < 1) step = 1;
-    if (step % 1 !== 0 && step > 1) step = Math.ceil(step);
-    return { max: Math.ceil(max / step - 1e-9) * step, step: step };
+    if (inteiro && max <= 4) return { max: 4, step: 1 };
+    var pow = Math.pow(10, Math.floor(Math.log10(max / 4))), c = [1, 2, 2.5, 3, 4, 5, 6, 8, 10, 20, 25, 30, 40, 50, 60, 80];
+    for (var i = 0; i < c.length; i++) {
+      var step = c[i] * pow;
+      if ((inteiro || max >= 3) && step % 1 !== 0) continue;
+      if (4 * step >= max - 1e-9) return { max: 4 * step, step: step };
+    }
+    return { max: Math.ceil(max / 4) * 4, step: Math.ceil(max / 4) };
   }
 
   function compact(v) {
@@ -44,7 +46,9 @@
     var max = 0, i, s;
     for (s = 0; s < series.length; s++) for (i = 0; i < n; i++) max = Math.max(max, series[s].values[i] || 0);
     if (cfg.prev) for (i = 0; i < n; i++) max = Math.max(max, cfg.prev[i] || 0);
-    var sc = nice(max, 4);
+    var todosInt = true;
+    for (s = 0; s < series.length; s++) for (i = 0; i < n; i++) if ((series[s].values[i] || 0) % 1 !== 0) todosInt = false;
+    var sc = nice(max, todosInt && !cfg.yfmt);
     // largura do eixo Y conforme o maior rótulo
     var maxLabel = yfmt(sc.max);
     padL = Math.max(30, 10 + maxLabel.length * 6.4);
