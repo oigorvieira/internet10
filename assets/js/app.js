@@ -91,7 +91,10 @@
       inicio: inicio, fim: fim, fonte: "snapshot",
       campanhas: sn.campanhas,
       diario: sn.diario.filter(function (r) { return r.data >= inicio && r.data <= fim; }),
-      totais: null, anuncios: sn.anuncios, publico: sn.publico, posicionamentos: sn.posicionamentos
+      totais: null,
+      anuncios: melhorJanela(sn.anuncios_janelas, inicio, fim) || sn.anuncios,
+      publico: melhorJanela(sn.publico_janelas, inicio, fim) || sn.publico,
+      posicionamentos: melhorJanela(sn.posicionamentos_janelas, inicio, fim) || sn.posicionamentos
     };
   }
 
@@ -174,6 +177,13 @@
     return { v: Math.round(rows.reduce(function (a, r) { return a + r.alcance; }, 0) * f), exato: false };
   }
 
+  function melhorJanela(lista, ini, fim) {
+    if (!lista || !lista.length) return null;
+    var best = null, bd = 1e9;
+    lista.forEach(function (w) { if (!w || !w.periodo) return; var d = Math.abs(diff(w.periodo.inicio, ini)) + Math.abs(diff(w.periodo.fim, fim)); if (d < bd) { bd = d; best = w; } });
+    return best;
+  }
+
   function resumir(p) {
     var t = agregar(p.diario, S.camp);
     var al = p.totais && ok(p.totais.alcance) ? { v: p.totais.alcance, exato: true } : alcanceSnapshot(p.inicio, p.fim, p.diario);
@@ -197,6 +207,31 @@
       ["gasto", "impressoes", "alcance", "cliques_link", "conversas", "visitas_perfil", "seguidores_anuncio", "engajamentos"].forEach(function (k) { o[k] += r[k]; });
     });
     return datas(p.inicio, p.fim).map(function (d) { return mapa[d] || { data: d, gasto: 0, impressoes: 0, alcance: 0, cliques_link: 0, conversas: 0, visitas_perfil: 0, seguidores_anuncio: 0, engajamentos: 0 }; });
+  }
+
+  var SOMAR = ["gasto", "impressoes", "alcance", "cliques_link", "conversas", "visitas_perfil", "seguidores_anuncio", "engajamentos"];
+  function semanaIni(s) { var dow = (P(s).getUTCDay() + 6) % 7; return add(s, -dow); }
+  function agrupar(dias) {
+    var n = dias.length, modo = n > 150 ? "mes" : n > 70 ? "semana" : "dia";
+    if (modo === "dia") return { modo: modo, unidade: "dia", curto: function (o) { return dm(o.data); }, itens: dias.map(function (d) { return Object.assign({}, d, { fim: d.data, rotulo: dm(d.data) + " · " + diaSemana(d.data) }); }) };
+    var m = {}, ordem = [];
+    dias.forEach(function (d) {
+      var k = modo === "mes" ? d.data.slice(0, 7) : semanaIni(d.data), o = m[k];
+      if (!o) { o = m[k] = { data: modo === "mes" ? k + "-01" : k, fim: d.data, ativos: 0 }; SOMAR.forEach(function (c) { o[c] = 0; }); ordem.push(k); }
+      SOMAR.forEach(function (c) { o[c] += d[c]; }); o.fim = d.data; if (d.gasto > 0) o.ativos++;
+    });
+    var itens = ordem.map(function (k) {
+      var o = m[k];
+      o.rotulo = modo === "mes" ? MESL[+o.data.slice(5, 7) - 1] + " de " + o.data.slice(0, 4) : dm(o.data) + " a " + dm(o.fim);
+      return o;
+    });
+    return { modo: modo, unidade: modo === "mes" ? "mês" : "semana", curto: function (o) { return modo === "mes" ? MES[+o.data.slice(5, 7) - 1] + "/" + o.data.slice(2, 4) : dm(o.data); }, itens: itens };
+  }
+
+  function rotuloLinha(v, modo) {
+    if (modo === "mes") return MESL[+v.slice(5, 7) - 1].slice(0, 3) + "/" + v.slice(0, 4);
+    if (modo === "semana") return "Semana de " + dm(v);
+    return dm(v) + " · " + diaSemana(v).slice(0, 3);
   }
 
   function ganhosSeg(ini, fim) {
@@ -323,8 +358,8 @@
       "</div></section>";
 
     // gráficos
-    h += '<section class="sec">' + secHead("Dia a dia", "Veja como os resultados se comportaram ao longo do período. Toque ou passe o mouse sobre as barras para ver os detalhes.") +
-      '<div class="grid2"><div class="card"><h3>Conversas no WhatsApp por dia</h3><p class="sub" id="r-sub-conv"></p><div class="chart" id="r-graf-conv"></div></div>' +
+    h += '<section class="sec">' + secHead("Evolução no período", "Veja como os resultados se comportaram ao longo do tempo (por dia, semana ou mês, conforme o tamanho do período). Toque ou passe o mouse sobre as barras para ver os detalhes.") +
+      '<div class="grid2"><div class="card"><h3>Conversas no WhatsApp por ' + c.serie.unidade + '</h3><p class="sub" id="r-sub-conv"></p><div class="chart" id="r-graf-conv"></div></div>' +
       '<div class="card"><h3 id="r-tit-seg"></h3><p class="sub" id="r-sub-seg"></p><div class="chart" id="r-graf-seg"></div></div></div></section>';
 
     // destaques
@@ -527,16 +562,16 @@
       '<p class="tabela-nota">Custo por conversa e por visita calculados com o investimento da própria campanha. Clique no título da coluna para ordenar.</p></section>';
 
     // diário
-    var dias = c.dias.map(function (d) { return Object.assign({}, d, { ctr: div(d.cliques_link, d.impressoes) * 100, cpm: div(d.gasto, d.impressoes) * 1000, dataf: d.data }); });
+    var dias = c.serie.itens.map(function (d) { return Object.assign({}, d, { ctr: div(d.cliques_link, d.impressoes) * 100, cpm: div(d.gasto, d.impressoes) * 1000, dataf: d.data }); });
     var colsD = [
-      { k: "data", t: "Dia", f: function (v) { return dm(v) + " · " + diaSemana(v).slice(0, 3); } },
+      { k: "data", t: c.serie.modo === "mes" ? "Mês" : c.serie.modo === "semana" ? "Semana" : "Dia", f: function (v, row) { return esc(rotuloLinha(v, c.serie.modo)); } },
       { k: "gasto", t: "Investimento", f: brl }, { k: "impressoes", t: "Impressões", f: int }, { k: "alcance", t: "Alcance (soma dos dias)", f: int },
       { k: "cliques_link", t: "Cliques link", f: int }, { k: "ctr", t: "CTR", f: function (v) { return pct(v, 2); } }, { k: "cpm", t: "CPM", f: brl },
       { k: "conversas", t: "Conversas", f: int }, { k: "visitas_perfil", t: "Visitas perfil", f: int }, { k: "seguidores_anuncio", t: "Seguidores", f: int }, { k: "engajamentos", t: "Engaj.", f: int }
     ];
     S._csv = { dias: { cols: colsD, rows: dias } };
-    h += '<section class="sec">' + secHead("Dia a dia em tabela") + '<div class="acoes"><button class="btn" id="d-csv">Baixar em planilha (CSV)</button></div>' +
-      tabela("t-dia", colsD, dias, { ordem: "data", dir: "desc", total: Object.assign({}, tc, { alcance: null, data: null }), aria: "Resultados por dia" }) +
+    h += '<section class="sec">' + secHead(c.serie.modo === "mes" ? "Mês a mês em tabela" : c.serie.modo === "semana" ? "Semana a semana em tabela" : "Dia a dia em tabela") + '<div class="acoes"><button class="btn" id="d-csv">Baixar em planilha (CSV)</button></div>' +
+      tabela("t-dia", colsD, dias, { ordem: "data", dir: "desc", total: Object.assign({}, tc, { alcance: null, data: null }), aria: "Resultados por " + c.serie.unidade }) +
       '<p class="tabela-nota">Dias com investimento zero não tiveram anúncios em veiculação. O “alcance” diário não pode ser somado entre dias (a mesma pessoa pode aparecer em vários); o alcance real do período está nos indicadores acima.</p></section>';
 
     // anúncios
@@ -595,14 +630,14 @@
 
   /* ============================== gráficos ============================== */
   function desenharResumo(c) {
-    var dias = c.dias, labels = dias.map(function (d) { return d.data; });
-    var xf = function (l) { return dm(l); };
+    var dias = c.serie.itens, labels = dias.map(c.serie.curto), un = c.serie.unidade;
+    var xf = function (l) { return l; };
     var conv = dias.map(function (d) { return d.conversas; });
     var media = c.t.conversas / (c.t.dias_ativos || dias.length || 1);
     var sc = $("#r-sub-conv"); if (sc) sc.textContent = "Média de " + dec(media, 1) + " conversas por dia com anúncios no ar";
     Charts.draw($("#r-graf-conv"), {
-      type: "bar", labels: labels, xfmt: xf, series: [{ values: conv, color: "#236CBF" }], aria: "Conversas no WhatsApp por dia",
-      tip: function (i) { var d = dias[i]; return "<b>" + dm(d.data) + " · " + diaSemana(d.data) + "</b>" + (d.gasto > 0 ? "<small>" + int(d.conversas) + " conversas · " + brl(d.gasto) + " investidos</small>" : "<small>Sem anúncios neste dia</small>"); }
+      type: "bar", labels: labels, xfmt: xf, series: [{ values: conv, color: "#236CBF" }], aria: "Conversas no WhatsApp por " + un,
+      tip: function (i) { var d = dias[i]; return "<b>" + d.rotulo + "</b>" + (d.gasto > 0 ? "<small>" + int(d.conversas) + " conversas · " + brl(d.gasto) + " investidos</small>" : "<small>Sem anúncios neste " + un + "</small>"); }
     });
     var hist = S.seg && S.seg.historico && S.seg.historico.filter(function (x) { return x.data >= c.p.inicio && x.data <= c.p.fim; });
     var tit = $("#r-tit-seg"), sub = $("#r-sub-seg");
@@ -612,31 +647,31 @@
       var vals = hist.map(function (x) { return x.total; }), mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
       var base = Math.max(0, mn - Math.max(5, (mx - mn) * 0.25));
       Charts.draw($("#r-graf-seg"), {
-        type: "line", area: true, labels: hist.map(function (x) { return x.data; }), xfmt: xf, series: [{ values: vals.map(function (v) { return v - base; }), color: "#41C7F8" }],
+        type: "line", area: true, labels: hist.map(function (x) { return dm(x.data); }), xfmt: xf, series: [{ values: vals.map(function (v) { return v - base; }), color: "#41C7F8" }],
         yfmt: function (v) { return int(v + base); }, aria: "Total de seguidores por dia",
         tip: function (i) { var x = hist[i]; return "<b>" + dm(x.data) + "</b><small>" + int(x.total) + " seguidores (" + (x.ganhos >= 0 ? "+" : "") + int(x.ganhos) + " no dia)</small>"; }
       });
     } else {
-      tit.textContent = "Novos seguidores pelos anúncios, por dia";
+      tit.textContent = "Novos seguidores pelos anúncios, por " + un;
       sub.textContent = "Total no período: " + int(c.t.seguidores_anuncio) + " seguidores vindos dos anúncios";
       Charts.draw($("#r-graf-seg"), {
-        type: "bar", labels: labels, xfmt: xf, series: [{ values: dias.map(function (d) { return d.seguidores_anuncio; }), color: "#41C7F8" }], aria: "Novos seguidores por dia",
-        tip: function (i) { var d = dias[i]; return "<b>" + dm(d.data) + " · " + diaSemana(d.data) + "</b><small>" + int(d.seguidores_anuncio) + " novos seguidores</small>"; }
+        type: "bar", labels: labels, xfmt: xf, series: [{ values: dias.map(function (d) { return d.seguidores_anuncio; }), color: "#41C7F8" }], aria: "Novos seguidores por " + un,
+        tip: function (i) { var d = dias[i]; return "<b>" + d.rotulo + "</b><small>" + int(d.seguidores_anuncio) + " novos seguidores</small>"; }
       });
     }
   }
 
   function desenharDetalhe(c) {
     var m = METRICAS.filter(function (x) { return x.k === S.metrica; })[0] || METRICAS[0];
-    var dias = c.dias, labels = dias.map(function (d) { return d.data; });
+    var dias = c.serie.itens, labels = dias.map(c.serie.curto), un = c.serie.unidade;
     var prevDias = c.prevDias;
-    var useP = S.comparar && prevDias && prevDias.length === dias.length;
+    var useP = S.comparar && c.serie.modo === "dia" && prevDias && prevDias.length === dias.length;
     Charts.draw($("#d-graf"), {
-      type: "bar", labels: labels, xfmt: dm, series: [{ values: dias.map(function (d) { return d[m.k]; }), color: m.cor }],
-      prev: useP ? prevDias.map(function (d) { return d[m.k]; }) : null, yfmt: m.k === "gasto" ? function (v) { return "R$ " + Charts.compact(v); } : null, aria: m.t + " por dia",
+      type: "bar", labels: labels, xfmt: function (l) { return l; }, series: [{ values: dias.map(function (d) { return d[m.k]; }), color: m.cor }],
+      prev: useP ? prevDias.map(function (d) { return d[m.k]; }) : null, yfmt: m.k === "gasto" ? function (v) { return "R$ " + Charts.compact(v); } : null, aria: m.t + " por " + un,
       tip: function (i) {
         var d = dias[i], extra = useP ? "<small>Período anterior (" + dm(prevDias[i].data) + "): " + m.f(prevDias[i][m.k]) + "</small>" : "";
-        return "<b>" + dm(d.data) + " · " + diaSemana(d.data) + "</b><small>" + m.t + ": " + m.f(d[m.k]) + "</small>" + extra;
+        return "<b>" + d.rotulo + "</b><small>" + m.t + ": " + m.f(d[m.k]) + "</small>" + extra;
       }
     });
     $("#d-leg").innerHTML = '<span><i style="background:' + m.cor + '"></i>' + m.t + " (período atual)</span>" + (useP ? '<span><i class="dash"></i>Período anterior</span>' : "");
@@ -684,7 +719,7 @@
       var p = res[0], pv = res[1];
       S.camp = campMapDe(p.campanhas && p.campanhas.length ? p.campanhas : S.snap.campanhas);
       if (pv && pv.campanhas) pv.campanhas.forEach(function (x) { if (!S.camp[x.id]) S.camp[x.id] = x; });
-      ctx = { p: p, t: resumir(p), dias: porDia(p), prev: pv ? { inicio: pv.inicio, fim: pv.fim } : null, pt: pv ? resumir(pv) : null, prevDias: pv ? porDia(pv) : null };
+      ctx = { p: p, t: resumir(p), dias: porDia(p), serie: agrupar(porDia(p)), prev: pv ? { inicio: pv.inicio, fim: pv.fim } : null, pt: pv ? resumir(pv) : null, prevDias: pv ? porDia(pv) : null };
       S.geradoEm = p.gerado_em || S.snap.gerado_em;
       atualizarFaixa(); renderTudo();
     }).catch(function (e) {

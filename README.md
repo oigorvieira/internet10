@@ -19,3 +19,6 @@ Depois de salvar, faça um novo deploy (Deployments → … → Redeploy) e abra
 - Pode haver diferença de 1–2 conversas em relação ao Gerenciador de Anúncios nos dados salvos.
 - A fonte Sica ainda não foi aplicada (arquivo recebido era demo, sem acentos). Os títulos usam a Cobe.
 - O histórico de seguidores do Instagram cobre os últimos 30 dias.
+
+## Histórico
+Os dados salvos vão de 18/12/2024 a 26/11/2026 (conferidos com o total mensal da conta na Meta). Com a conexão ao vivo ligada, a página passa a consultar tudo sozinha.
