@@ -129,6 +129,7 @@
     }
     else if (pr === "tudo") { ini = S.modo === "api" ? add(ref, -89) : d.inicio; }
     else if (pr === "custom") { ini = S.de || add(ref, -29); fim = S.ate || ref; }
+    S.cortado = ini < d.inicio ? ini : null;
     if (ini < d.inicio) ini = d.inicio;
     if (fim > S.maxData) fim = S.maxData;
     if (ini > fim) ini = fim;
@@ -663,7 +664,7 @@
   function atualizarFaixa() {
     var el = $("#faixa");
     if (!ctx) { el.innerHTML = ""; return; }
-    el.innerHTML = "<b>" + esc(rotuloPeriodo()) + "</b> · " + faixaTxt(ctx.p.inicio, ctx.p.fim) + (ctx.prev ? " · comparado a " + faixaTxt(ctx.prev.inicio, ctx.prev.fim) : "");
+    el.innerHTML = "<b>" + esc(rotuloPeriodo()) + "</b> · " + faixaTxt(ctx.p.inicio, ctx.p.fim) + (ctx.prev ? " · comparado a " + faixaTxt(ctx.prev.inicio, ctx.prev.fim) : "") + (S.cortado && S.preset !== "tudo" ? " · os dados começam em " + longa(S.disp.inicio) : "");
     var gen = S.geradoEm ? new Date(S.geradoEm) : null;
     var txt = gen && !isNaN(gen) ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(gen).replace(",", " às") : "";
     var meta = S.modo === "api" ? "<b>Ao vivo</b><br>Atualizado " + esc(txt) : "<b>Dados até " + dmy(S.snap.periodo_disponivel.fim) + "</b><br><span class=\"hide-sm\">Atualizado " + esc(txt) + "</span>";
@@ -674,11 +675,12 @@
   }
 
   function recarregar() {
-    var r = resolverPeriodo(), pr = periodoAnterior(r);
+    var r = resolverPeriodo(), pr = periodoAnterior(r), meu = (S.seq = (S.seq || 0) + 1);
     var host = $("#view-" + (S.view === "resumo" ? "resumo" : "detalhe"));
     host.innerHTML = '<div class="skeleton" style="height:240px"></div><div class="kpis"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
     var pa = carregarPeriodo(r.inicio, r.fim), pb = pr ? carregarPeriodo(pr.inicio, pr.fim).catch(function () { return null; }) : Promise.resolve(null);
     return Promise.all([pa, pb]).then(function (res) {
+      if (meu !== S.seq) return;
       var p = res[0], pv = res[1];
       S.camp = campMapDe(p.campanhas && p.campanhas.length ? p.campanhas : S.snap.campanhas);
       if (pv && pv.campanhas) pv.campanhas.forEach(function (x) { if (!S.camp[x.id]) S.camp[x.id] = x; });
