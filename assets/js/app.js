@@ -120,6 +120,7 @@
     else if (pr === "14d") ini = add(ref, -13);
     else if (pr === "30d") ini = add(ref, -29);
     else if (pr === "mes") ini = ref.slice(0, 8) + "01";
+    else if (pr === "ano") ini = ref.slice(0, 4) + "-01-01";
     else if (pr === "mes_passado") {
       var y = +ref.slice(0, 4), m = +ref.slice(5, 7) - 1;
       if (m === 0) { m = 12; y--; }
@@ -141,7 +142,7 @@
     return { inicio: pi, fim: pf };
   }
   function rotuloPeriodo() {
-    return ({ "7d": "Últimos 7 dias", "14d": "Últimos 14 dias", "30d": "Últimos 30 dias", mes: "Este mês", mes_passado: "Mês passado", tudo: S.modo === "api" ? "Últimos 90 dias" : "Todo o período", custom: "Período escolhido" })[S.preset];
+    return ({ "7d": "Últimos 7 dias", "14d": "Últimos 14 dias", "30d": "Últimos 30 dias", mes: "Este mês", ano: "Este ano", mes_passado: "Mês passado", tudo: S.modo === "api" ? "Últimos 90 dias" : "Todo o período", custom: "Período escolhido" })[S.preset];
   }
 
   /* ============================== agregação ============================== */
@@ -748,7 +749,7 @@
     return getJSON("dados/snapshot.json").then(function (sn) {
       S.snap = sn; S.geradoEm = sn.gerado_em;
       S.camp = campMapDe(sn.campanhas);
-      var p = q.get("periodo"); if (p && ["7d", "14d", "30d", "mes", "mes_passado", "tudo", "custom"].indexOf(p) > -1) S.preset = p;
+      var p = q.get("periodo"); if (p && ["7d", "14d", "30d", "mes", "mes_passado", "ano", "tudo", "custom"].indexOf(p) > -1) S.preset = p;
       if (q.get("de") && q.get("ate")) { S.de = q.get("de"); S.ate = q.get("ate"); S.preset = "custom"; }
       $("#preset").value = S.preset; $(".periodo__custom").classList.toggle("on", S.preset === "custom");
       ligarEventos();
