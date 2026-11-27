@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Internet10 · Relatório de anúncios</title>
+<meta name="description" content="Acompanhe os resultados dos anúncios da Internet10.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0D3161">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/Cobe-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__in">
+    <img class="topo__logo" src="assets/img/logo-branco.png" alt="Internet10 · Internet com qualidade" width="1000" height="221">
+    <div class="topo__meta" id="topo-meta" aria-live="polite"></div>
+  </div>
+</header>
+
+<nav class="controles" aria-label="Opções do relatório">
+  <div class="container controles__in">
+    <div class="tabs" role="tablist" aria-label="Tipo de visão">
+      <button class="tab" role="tab" data-view="resumo" aria-selected="true">Resumo</button>
+      <button class="tab" role="tab" data-view="detalhe" aria-selected="false">Visão detalhada</button>
+    </div>
+    <div class="periodo">
+      <label class="sr-only" for="preset">Período</label>
+      <select id="preset">
+        <option value="7d">Últimos 7 dias</option>
+        <option value="14d">Últimos 14 dias</option>
+        <option value="30d" selected>Últimos 30 dias</option>
+        <option value="mes">Este mês</option>
+        <option value="mes_passado">Mês passado</option>
+        <option value="tudo">Todo o período disponível</option>
+        <option value="custom">Escolher datas…</option>
+      </select>
+      <div class="periodo__custom">
+        <label class="sr-only" for="de">De</label><input type="date" id="de">
+        <span>até</span>
+        <label class="sr-only" for="ate">Até</label><input type="date" id="ate">
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="conteudo">
+  <p class="faixa" id="faixa"></p>
+  <div class="view" id="view-resumo"><div class="skeleton" style="height:240px;margin-top:16px"></div></div>
+  <div class="view" id="view-detalhe" hidden></div>
+  <noscript><div class="aviso">Para ver o relatório, ative o JavaScript no navegador.</div></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container rodape__in">
+    <img src="assets/img/logo-colorido.png" alt="Internet10" width="1000" height="221">
+    <p id="rodape-fonte"></p>
+  </div>
+</footer>
+
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
