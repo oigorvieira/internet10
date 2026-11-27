@@ -335,7 +335,7 @@
 
     var partes = [];
     if (t.conversas > 0) partes.push("<em>" + int(t.conversas) + (t.conversas === 1 ? " conversa" : " conversas") + "</em> no WhatsApp");
-    if (novos > 0) partes.push("<em>" + int(novos) + (novos === 1 ? " novo seguidor" : " novos seguidores") + "</em>");
+    if (S.seg && novos > 0) partes.push("<em>" + int(novos) + (novos === 1 ? " novo seguidor" : " novos seguidores") + "</em>");
     var titulo = partes.length ? "Seus anúncios geraram " + partes.join(" e ") : "Resumo dos seus anúncios";
     var frase = "Entre " + longa(ini) + " e " + longa(fim) + ", seus anúncios apareceram para <b>" + aprox + compact(t.alcance) + " pessoas</b>" + (t.visitas_perfil > 0 ? " e levaram <b>" + int(t.visitas_perfil) + " visitas</b> ao perfil do Instagram" : "") + ", com investimento de <b>" + brl(t.gasto) + "</b>.";
 
@@ -343,7 +343,8 @@
 
     h += '<div class="kpis">' +
       kpi({ ico: ICON.chat, rot: "Conversas no WhatsApp", valor: int(t.conversas), sub: "pessoas que chamaram vocês depois de ver o anúncio", delta: delta(t.conversas, pt && pt.conversas) }) +
-      kpi({ ico: ICON.userplus, cor: "kpi__ico--cyan", rot: gSeg != null ? "Novos seguidores no Instagram" : "Novos seguidores pelos anúncios", valor: int(novos), sub: gSeg != null ? int(t.seguidores_anuncio) + " vieram diretamente dos anúncios" : "pessoas que começaram a seguir o perfil", delta: delta(novos, novosPrev) }) +
+      (S.seg ? kpi({ ico: ICON.userplus, cor: "kpi__ico--cyan", rot: "Novos seguidores no Instagram", valor: int(novos), sub: gSeg != null ? int(t.seguidores_anuncio) + " vieram diretamente dos anúncios" : "pessoas que começaram a seguir o perfil", delta: delta(novos, novosPrev) })
+        : kpi({ ico: ICON.userplus, cor: "kpi__ico--cyan", rot: "Novos seguidores", valor: "—", sub: "em breve, atualizado em tempo real" })) +
       kpi({ ico: ICON.eye, cor: "kpi__ico--navy", rot: "Pessoas alcançadas", valor: aprox + compact(t.alcance), sub: "viram seus anúncios pelo menos uma vez", delta: delta(t.alcance, pt && pt.alcance) }) +
       kpi({ ico: ICON.wallet, cor: "kpi__ico--red", rot: "Investimento", valor: brl(t.gasto), sub: t.dias_ativos ? "em " + t.dias_ativos + (t.dias_ativos === 1 ? " dia" : " dias") + " de anúncios no ar" : "" }) +
       "</div>";
@@ -652,12 +653,9 @@
         tip: function (i) { var x = hist[i]; return "<b>" + dm(x.data) + "</b><small>" + int(x.total) + " seguidores (" + (x.ganhos >= 0 ? "+" : "") + int(x.ganhos) + " no dia)</small>"; }
       });
     } else {
-      tit.textContent = "Novos seguidores pelos anúncios, por " + un;
-      sub.textContent = "Total no período: " + int(c.t.seguidores_anuncio) + " seguidores vindos dos anúncios";
-      Charts.draw($("#r-graf-seg"), {
-        type: "bar", labels: labels, xfmt: xf, series: [{ values: dias.map(function (d) { return d.seguidores_anuncio; }), color: "#41C7F8" }], aria: "Novos seguidores por " + un,
-        tip: function (i) { var d = dias[i]; return "<b>" + d.rotulo + "</b><small>" + int(d.seguidores_anuncio) + " novos seguidores</small>"; }
-      });
+      tit.textContent = "Seguidores no Instagram";
+      sub.textContent = "Acompanhamento em tempo real";
+      $("#r-graf-seg").innerHTML = '<div class="vazio">Em breve: o crescimento de seguidores do perfil vai aparecer aqui, atualizado automaticamente.</div>';
     }
   }
 
