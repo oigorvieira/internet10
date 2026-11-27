@@ -246,6 +246,7 @@
 
   /* ============================== peças de HTML ============================== */
   function delta(cur, prev, opt) {
+    return ""; /* comparação com o período anterior desativada nos blocos */
     opt = opt || {};
     if (!ok(cur) || !ok(prev) || prev === 0) return "";
     var d = ((cur - prev) / Math.abs(prev)) * 100;
@@ -697,7 +698,7 @@
   function atualizarFaixa() {
     var el = $("#faixa");
     if (!ctx) { el.innerHTML = ""; return; }
-    el.innerHTML = "<b>" + esc(rotuloPeriodo()) + "</b> · " + faixaTxt(ctx.p.inicio, ctx.p.fim) + (ctx.prev ? " · comparado a " + faixaTxt(ctx.prev.inicio, ctx.prev.fim) : "") + (S.cortado && S.preset !== "tudo" ? " · os dados começam em " + longa(S.disp.inicio) : "");
+    el.innerHTML = "<b>" + esc(rotuloPeriodo()) + "</b> · " + faixaTxt(ctx.p.inicio, ctx.p.fim) + (S.cortado && S.preset !== "tudo" ? " · os dados começam em " + longa(S.disp.inicio) : "");
     var gen = S.geradoEm ? new Date(S.geradoEm) : null;
     var txt = gen && !isNaN(gen) ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(gen).replace(",", " às") : "";
     var meta = S.modo === "api" ? "<b>Ao vivo</b><br>Atualizado " + esc(txt) : "<b>Dados até " + dmy(S.snap.periodo_disponivel.fim) + "</b><br><span class=\"hide-sm\">Atualizado " + esc(txt) + "</span>";
